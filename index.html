@@ -304,7 +304,7 @@ function areaCard(a,open){const S=MA[a],rows=MR,sum=MS;
   const mh=Object.values(S.mac).reduce((s,v)=>s+v.h,0), o=open?' open':'';
   return '<section class="card"><h2>'+esc(a)+'<small>開工 '+S.days+' 天</small></h2>'+
     '<div class="kp" style="margin-bottom:8px"><div><b>'+(+Object.values(S.ppl).reduce((s,v)=>s+v.d,0).toFixed(2))+'</b><span>員工人天</span></div><div><b>'+sum(S.ext)+'</b><span>外派人次</span></div><div><b>'+mh+'</b><span>機台時數</span></div></div>'+
-    '<details'+o+'><summary>員工（每人天數・時數・加班）</summary>'+rows(S.ppl,v=>(+v.d.toFixed(2))+' 天・'+v.h+' 小時'+(v.o?'・加班 '+v.o+'h':''))+'</details>'+
+    '<details'+o+'><summary>員工（天數・加班）</summary>'+rows(S.ppl,v=>(+v.d.toFixed(2))+' 天'+(v.o?'・加班 '+v.o+' 小時':''))+'</details>'+
     '<details'+o+'><summary>外派</summary>'+rows(S.ext,v=>v+' 人次')+'</details>'+
     '<details'+o+'><summary>機台</summary>'+rows(S.mac,v=>v.d+' 天・'+v.h+' 小時')+'</details>'+
     '<details'+o+'><summary>協力廠商</summary>'+rows(S.ven,v=>v.q+' '+esc(v.u||''))+'</details></section>';}
