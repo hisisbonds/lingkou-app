@@ -298,7 +298,7 @@ $('saveBtn').onclick=saveAll;
 
 /* ---------- 各點統計（每個工區一張） ---------- */
 const fmt=n=>n==null?'':Number(n).toLocaleString('zh-TW');
-let MA={},MN=[],MR=null,MS=null,monArea='全部';
+let MA={},MN=[],MR=null,MS=null,monArea='';
 function areaCard(a,open){const S=MA[a],rows=MR,sum=MS;
   if(!S)return '<section class="card"><h2>'+esc(a)+'<small>開工 0 天</small></h2><div class="empty">這個月還沒有紀錄</div></section>';
   const mh=Object.values(S.mac).reduce((s,v)=>s+v.h,0), o=open?' open':'';
@@ -309,8 +309,9 @@ function areaCard(a,open){const S=MA[a],rows=MR,sum=MS;
     '<details'+o+'><summary>機台</summary>'+rows(S.mac,v=>v.d+' 天・'+v.h+' 小時')+'</details>'+
     '<details'+o+'><summary>協力廠商</summary>'+rows(S.ven,v=>v.q+' '+esc(v.u||''))+'</details></section>';}
 function renderMonArea(){
-  if(monArea!=='全部'&&!MN.includes(monArea))monArea='全部';
-  $('monAreas').innerHTML=['全部'].concat(MN).map(a=>'<button data-ma="'+esc(a)+'" class="'+(a===monArea?'on ':'')+(MA[a]?'has':'')+'">'+esc(a)+'</button>').join('');
+  if(!monArea)monArea=MN.includes(area)?area:(MN.find(a=>MA[a])||MN[0]);
+  if(monArea!=='全部'&&!MN.includes(monArea))monArea=MN[0];
+  $('monAreas').innerHTML=MN.concat(['全部']).map(a=>'<button data-ma="'+esc(a)+'" class="'+(a===monArea?'on ':'')+(MA[a]?'has':'')+'">'+esc(a)+'</button>').join('');
   $('mon').innerHTML=monArea==='全部'?MN.map(a=>areaCard(a,false)).join(''):areaCard(monArea,true);
 }
 $('monAreas').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b||!MR)return;monArea=b.dataset.ma;renderMonArea();scrollTo(0,0);});
