@@ -322,12 +322,12 @@ async function loadMon(){
   }
   try{
     for(let i=0;i<days.length;i+=6) await Promise.all(days.slice(i,i+6).map(one));
-    const names=CFG.areas.filter(a=>A[a]).concat(Object.keys(A).filter(a=>!CFG.areas.includes(a)));
-    if(!names.length){$('mon').innerHTML='<div class="load">這個月還沒有紀錄</div>';return;}
+    const names=CFG.areas.concat(Object.keys(A).filter(a=>!CFG.areas.includes(a)));
     const sum=o=>Object.values(o).reduce((s,v)=>s+v,0);
     const rows=(o,f)=>{const e=Object.entries(o);return e.length?e.sort((a,b)=>(b[1].d||b[1].q||b[1])-(a[1].d||a[1].q||a[1])).map(([n,v])=>'<div class="sr"><span>'+esc(n)+'</span><b>'+f(v)+'</b></div>').join(''):'<div class="empty">沒有</div>';};
     let h='';
     names.forEach(a=>{const S=A[a];
+      if(!S){h+='<section class="card"><h2>'+esc(a)+'<small>開工 0 天</small></h2><div class="empty">這個月還沒有紀錄</div></section>';return;}
       const mh=Object.values(S.mac).reduce((s,v)=>s+v.h,0);
       h+='<section class="card"><h2>'+esc(a)+'<small>開工 '+S.days+' 天</small></h2>'+
         '<div class="kp" style="margin-bottom:8px"><div><b>'+Object.values(S.ppl).reduce((s,v)=>s+v.d,0)+'</b><span>員工人天</span></div><div><b>'+sum(S.ext)+'</b><span>外派人次</span></div><div><b>'+mh+'</b><span>機台時數</span></div></div>'+
