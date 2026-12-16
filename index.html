@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>嶺口工程 每日紀錄</title>
+<script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<style>
+/* VOICE: 工地老闆用的點選式日報，字大、按鈕大、不用打字
+   IDEA: 老闆的日報本：上面選工區，下面 1 誰有來 → 外派 → 2 機台 → 3 車輛
+   PICTURE: 工區分頁加上一張張填寫卡，本身就是畫面
+   COLOUR and TYPE: 沿用正式版：黑色頂欄、灰底白卡、工程黃 #f5b800
+   LAYOUT: 頂欄固定（日期＋工區），中間依步驟往下，底部固定儲存鈕 */
+:root{color-scheme:light;--bg:#f4f5f7;--card:#fff;--ink:#1d1d1f;--mut:#6b6f76;--line:#e3e5e8;--y:#f5b800;--ys:#fff7dc;--yt:#8a6400;--dk:#1d1d1f;--chip:#f1f2f4}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:19px/1.5 -apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;overflow-x:clip;padding-bottom:120px}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+.top{position:sticky;top:0;z-index:5;background:var(--dk);color:#fff;padding:12px 12px 10px}
+.top>*{max-width:720px;margin-inline:auto}
+.co{display:flex;justify-content:space-between;align-items:center;font-size:15px;color:#c9c9c9}
+.tabs{display:flex;gap:6px}.tabs button{border:0;background:#333;border-radius:9px;padding:5px 10px;color:#ddd;font-size:16px}.tabs .on{background:var(--y);color:var(--dk);font-weight:700}
+.date{display:flex;align-items:center;justify-content:space-between;margin-top:8px}
+.date b{font-size:28px}.date small{font-size:16px;color:#c9c9c9;margin-left:6px}
+.nav{width:46px;height:46px;border-radius:12px;border:0;background:#333;color:#fff;font-size:24px}
+.areas{display:flex;gap:8px;overflow-x:auto;margin-top:10px;padding-bottom:2px;scrollbar-width:none}
+.areas button{flex:none;border:0;border-radius:12px;padding:10px 16px;background:#333;color:#fff;font-size:20px;position:relative}
+.areas button.on{background:var(--y);color:var(--dk);font-weight:700}
+.areas button.has::after{content:"";position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:50%;background:#4cd964}
+.areas button.on.has::after{background:var(--dk)}
+main{padding:12px;max-width:720px;margin:0 auto}
+.card{background:var(--card);border-radius:16px;padding:16px;margin-bottom:12px}
+.sum{background:var(--dk);color:#fff}
+.sum .row1{display:flex;align-items:baseline;gap:8px}.sum .row1 b{font-size:40px;color:var(--y);line-height:1}.sum .row1 span{color:#c9c9c9;font-size:16px}
+.sum .d{font-size:17px;margin-top:6px}.sum .ln{font-size:16px;color:#c9c9c9;margin-top:8px;border-top:1px solid #333;padding-top:8px;line-height:1.7}
+.sum .ln b{color:#fff;font-weight:600}
+.copy{width:100%;min-height:52px;border:0;border-radius:14px;background:var(--y);color:var(--dk);font-size:19px;font-weight:700;margin-bottom:12px}
+h2{margin:0 0 10px;font-size:22px;display:flex;align-items:center;gap:10px}
+h2 i{font-style:normal;width:30px;height:30px;border-radius:50%;background:var(--dk);color:var(--y);font-size:17px;display:grid;place-items:center}
+h2 small{margin-left:auto;font-size:16px;color:var(--mut);font-weight:500}
+.lb{font-size:16px;color:var(--mut);margin:14px 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.c{border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:10px 16px;font-size:20px;min-height:50px}
+.c.on{background:var(--ys);border-color:var(--y);color:var(--yt);font-weight:700}
+.c.on::before{content:"✓ "}
+.c.add{border-style:dashed;color:var(--mut)}
+.c.sm{min-height:46px;padding:8px 14px;font-size:19px}
+.qrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.qrow:first-of-type{border-top:0}
+.qrow .nm{font-size:20px}
+.step{display:flex;align-items:center;gap:6px;flex:none}
+.step button{width:48px;height:48px;border-radius:12px;border:1.5px solid var(--line);background:#fff;font-size:24px}
+.step button.p{background:var(--y);border-color:var(--y)}
+.step b{min-width:40px;text-align:center;font-size:24px}
+.step span{font-size:18px;color:var(--mut);width:22px}
+.mc{border:1.5px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
+.mh{display:flex;gap:8px}
+.mh select{flex:1;height:52px;border-radius:12px;border:1.5px solid var(--line);background:#fff;padding:0 12px;font-size:21px;font-weight:600}
+.x{width:52px;height:52px;border-radius:12px;border:1.5px solid var(--line);background:#fff;font-size:22px;flex:none}
+.big-add{width:100%;min-height:52px;border-radius:14px;border:2px dashed var(--line);background:none;color:var(--mut);font-size:19px}
+.hint{font-size:15px;color:var(--mut)}
+.inrow{display:flex;gap:8px;margin-top:10px}.inrow input{flex:1;height:50px;border-radius:12px;border:1.5px dashed var(--line);padding:0 12px;font-size:19px;background:#fff}
+.inrow button{flex:none;border:0;border-radius:12px;padding:0 16px;background:var(--chip);font-size:19px}
+#note{width:100%;font:inherit;font-size:19px;padding:12px;border-radius:12px;border:1.5px solid var(--line);background:#fff;resize:vertical}
+#mon details{border-top:1px solid var(--line);padding:4px 0}#mon details summary{font-size:18px;color:var(--ink);padding:10px 0}
+details summary{font-size:16px;color:var(--mut);padding:6px 0}
+details input{width:100%;height:50px;border-radius:12px;border:1.5px solid var(--line);padding:0 12px;font-size:19px;margin-top:6px}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
+.bar button{width:100%;max-width:720px;display:block;margin:0 auto;min-height:58px;border:0;border-radius:14px;background:var(--y);color:var(--dk);font-size:22px;font-weight:700}
+.bar.dirty button{box-shadow:0 0 0 4px #ffe58a}
+.load{padding:60px 16px;text-align:center;color:var(--mut)}
+.money{color:var(--yt);font-size:16px;margin-left:6px}
+.bar p{margin:6px 0 0;text-align:center;font-size:13px;color:var(--mut)}
+.toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:var(--dk);color:#fff;padding:10px 18px;border-radius:12px;font-size:17px;z-index:30;display:none}
+.sr{display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid var(--line);font-size:19px}.sr:first-of-type{border-top:0}.sr b{white-space:nowrap}
+.kp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.kp div{background:#fff;border-radius:14px;padding:12px;text-align:center}.kp b{display:block;font-size:28px}.kp span{font-size:14px;color:var(--mut)}
+.empty{color:var(--mut);font-size:17px}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--yt);outline-offset:2px}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="co"><span id="who">嶺口工程｜每日紀錄</span><span class="tabs"><button id="tDay" class="on">每日</button><button id="tMon">各點統計</button><button id="tSet">設定</button></span></div>
+  <div id="dayHead">
+    <div class="date"><button class="nav" id="prev" aria-label="前一天">‹</button><div><b id="dTxt"></b><small id="wTxt"></small></div><button class="nav" id="next" aria-label="後一天">›</button></div>
+    <div class="areas" id="areas"></div>
+  </div>
+  <div id="monHead" hidden><div class="date"><button class="nav" id="mPrev" aria-label="上個月">‹</button><div><b id="mTxt"></b></div><button class="nav" id="mNext" aria-label="下個月">›</button></div></div>
+</div>
+<main id="day"><div class="load">載入中…</div></main>
+<main id="mon" hidden></main>
+<main id="set" hidden></main>
+<div class="bar" id="bar"><button id="saveBtn">儲存</button><p id="saveMsg">改完記得按儲存，資料會存進 Google 試算表</p></div>
+<div class="toast" id="toast"></div>
+<script>
+{
+const LIFF_ID='2012747699-LRYbSULB';
+const GAS_URL='https://script.google.com/macros/s/AKfycbwzA8nZtU4_6Pc6yIuQsyMAnKVykdCUXmLb9tDPe2EyAKUwRb-sUktQPlCMAX3M3I6TYg/exec';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const key=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const WK='日一二三四五六', HRS=[4,8,9,10,12], TASKS=['除草','裝車','統包','整地','清運'];
+const short=m=>String(m).split(' ').pop();
+let profile={userId:'',displayName:''}, CFG={areas:[],people:[],vendors:[],machines:[],trucks:[]};
+let cur=new Date(), mon=new Date(), area='', DAY={}, BATCH={}, dirty={}, loadedKey='';
+try{area=localStorage.getItem('lk_area')||''}catch(e){}
+const KINDS=[['卡車','車'],['租機械','台次'],['材料','車'],['清運','車次'],['包商','式']], VUNITS=['車','台次','車次','噸','m³','式'];
+let vOpen=false, vKind='卡車';
+const blank=()=>({people:[],ph:{},ext:[],mach:[],trk:[],tasks:[],note:''});
+const rec=()=>DAY[area]||(DAY[area]=blank());
+const filled=r=>!!r&&(r.people.length||r.ext.some(x=>x.qty)||r.mach.length||(r.trk||[]).some(x=>x.qty)||!!r.note.trim());
+function toast(t){const el=$('toast');el.textContent=t;el.style.display='block';clearTimeout(el._t);el._t=setTimeout(()=>el.style.display='none',2200)}
+const isDirty=()=>Object.keys(dirty).length>0;
+function markDirty(){dirty[area]=1;$('bar').classList.add('dirty');$('saveMsg').textContent='有修改還沒儲存';}
+
+/* ---------- 試算表資料 ↔ 畫面 ---------- */
+function fromItems(items,note){
+  const r=blank();r.note=note||'';
+  const vend=CFG.vendors;
+  items.forEach(it=>{
+    if(it.cat==='人員'){ if(vend.includes(it.item)||Number(it.qty)>1) r.ext.push({name:it.item,qty:Number(it.qty)||0}); else { if(!r.people.includes(it.item)) r.people.push(it.item); if(it.hrs!==''&&it.hrs!=null) r.ph[it.item]=Number(it.hrs)||8; } }
+    else if(it.cat==='機械'&&it.unit&&it.unit!=='台'){ const m=String(it.item).match(/^(.*)（(.+)）$/); r.trk.push({name:m?m[1]:it.item,kind:m?m[2]:'卡車',qty:Number(it.qty)||0,unit:it.unit}); }
+    else if(it.cat==='機械'){ for(let i=0;i<(Number(it.qty)||1);i++) r.mach.push({m:it.item,op:it.operator||'',hrs:Number(it.hrs)||8}); }
+    else if(it.cat==='工作'){ if(!r.note.includes(it.item)) r.note=(r.note?r.note+' ':'')+it.item; }
+  });
+  return r;
+}
+const phrs=(r,n)=>{if(!r.ph)r.ph={};return r.ph[n]!=null?r.ph[n]:8;};
+const hlabel=h=>h===8?'全天':h===4?'半天':h<8?h+'h':'加班'+(h-8)+'h';
+function toItems(r){
+  const it=[];
+  r.people.forEach(n=>{it.push({cat:'人員',item:n,qty:1,unit:'人',hrs:phrs(r,n)});});
+  r.ext.filter(x=>x.qty>0).forEach(x=>it.push({cat:'人員',item:x.name,qty:x.qty,unit:'人',hrs:8}));
+  r.mach.forEach(x=>it.push({cat:'機械',item:x.m,qty:1,unit:'台',hrs:x.hrs,operator:x.op}));
+  (r.trk||[]).filter(x=>x.qty>0).forEach(x=>it.push({cat:'機械',item:x.name+'（'+x.kind+'）',qty:x.qty,unit:x.unit||'車',hrs:''}));
+  return it;
+}
+async function loadDay(){
+  const k=key(cur);$('day').innerHTML='<div class="load">讀取 '+(cur.getMonth()+1)+'/'+cur.getDate()+' 的紀錄…</div>';
+  try{
+    const r=await fetch(GAS_URL+'?action=summary&date='+k+'&uid='+encodeURIComponent(profile.userId)).then(x=>x.json());
+    if(!r.ok) throw new Error(r.error);
+    const g={};(r.log||[]).forEach(b=>{const a=b.area;g[a]=g[a]||{items:[],note:'',batches:[]};g[a].items=g[a].items.concat(b.raw||[]);if(b.note&&!g[a].note)g[a].note=String(b.note).replace(/^\[(老闆修改|已修改)\]\s*/,'');g[a].batches.push(b.batch);});
+    DAY={};BATCH={};Object.keys(g).forEach(a=>{DAY[a]=fromItems(g[a].items,g[a].note);BATCH[a]=g[a].batches;if(!CFG.areas.includes(a))CFG.areas.push(a);});
+    dirty={};loadedKey=k;$('bar').classList.remove('dirty');$('saveMsg').textContent='改完記得按儲存，資料會存進 Google 試算表';
+    render();
+  }catch(e){$('day').innerHTML='<div class="load">讀不到資料：'+esc(e.message)+'<br><button class="c" id="retry" style="margin-top:12px">再試一次</button></div>';}
+}
+async function saveAll(){
+  const list=Object.keys(dirty);if(!list.length){toast('沒有要儲存的修改');return;}
+  const b=$('saveBtn');b.disabled=true;b.textContent='儲存中…';
+  try{
+    for(const a of list){
+      const r=DAY[a]||blank();
+      const items=toItems(r), old=(BATCH[a]||[]).slice();
+      const post=o=>fetch(GAS_URL,{method:'POST',body:JSON.stringify(o)}).then(x=>x.json()).then(res=>{if(!res.ok)throw new Error(res.error);return res;});
+      let rest=old;
+      if(items.length){
+        const res=await post({action:'report',date:loadedKey,area:a,name:profile.displayName,userId:profile.userId,items,note:r.note,replaceBatch:old[0]||''});
+        rest=old.slice(1);BATCH[a]=[res.batch];
+      } else BATCH[a]=[];
+      for(const bt of rest) await post({action:'delete',uid:profile.userId,batch:bt});
+      delete dirty[a];
+    }
+    $('bar').classList.remove('dirty');$('saveMsg').textContent='✅ 已存進試算表';toast('已儲存 '+(cur.getMonth()+1)+'/'+cur.getDate());
+  }catch(e){toast('儲存失敗：'+e.message);$('saveMsg').textContent='儲存失敗，請再按一次';}
+  b.disabled=false;b.textContent='儲存 '+(cur.getMonth()+1)+'/'+cur.getDate();
+}
+async function addItem(type,name){
+  name=(name||'').trim();if(!name)return '';
+  const map={'人員':'people','人力公司':'vendors','機械':'machines','工區':'areas','土車':'trucks'};
+  if(CFG[map[type]].includes(name))return name;
+  let shared=false;
+  try{const r=await fetch(GAS_URL,{method:'POST',body:JSON.stringify({action:'setItem',uid:profile.userId,type,name,active:true})}).then(x=>x.json());shared=!!r.ok;}catch(e){}
+  if(!shared){try{const x=JSON.parse(localStorage.getItem('lk_extra')||'{}');(x[type]=x[type]||[]).includes(name)||x[type].push(name);localStorage.setItem('lk_extra',JSON.stringify(x));}catch(e){}}
+  CFG[map[type]].push(name);toast('已加入：'+name);return name;
+}
+
+/* ---------- 畫面 ---------- */
+function line(a,r){
+  const p=[];
+  r.people.forEach(n=>{const hv=phrs(r,n);const m=r.mach.filter(x=>x.op===n).map(x=>short(x.m)+(x.hrs!==8?' '+(x.hrs===4?'半天':x.hrs+'h'):''));p.push(n+(hv!==8?'('+(hv===4?'半天':hv+'h')+')':'')+(m.length?' '+m.join('/'):''));});
+  r.mach.filter(x=>!x.op).forEach(x=>p.push(short(x.m)));
+  r.ext.filter(x=>x.qty).forEach(x=>p.push(x.name+x.qty+'位'));
+  (r.trk||[]).filter(x=>x.qty).forEach(x=>p.push(x.name+' '+x.kind+x.qty+(x.unit||'')));
+  return '<b>'+esc(a)+'</b>　'+esc(p.join('、'))+(r.note.trim()?'（'+esc(r.note.trim())+'）':'');
+}
+function render(){
+  $('dTxt').textContent=(cur.getMonth()+1)+'/'+cur.getDate();$('wTxt').textContent='星期'+WK[cur.getDay()];
+  $('saveBtn').textContent='儲存 '+(cur.getMonth()+1)+'/'+cur.getDate();
+  if(!CFG.areas.includes(area))area=CFG.areas[0]||'';
+  $('areas').innerHTML=CFG.areas.map(a=>'<button data-ar="'+esc(a)+'" class="'+(a===area?'on ':'')+(filled(DAY[a])?'has':'')+'">'+esc(a)+'</button>').join('')+'<button data-newarea aria-label="新增工區">＋</button>';
+  if(!area){$('day').innerHTML='<div class="load">請先按上面「＋」新增工區</div>';return;}
+  const r=rec();
+  const done=CFG.areas.filter(a=>filled(DAY[a]));
+  let own=0,ext=0,mc=0,tk=0;done.forEach(a=>{own+=DAY[a].people.length;ext+=DAY[a].ext.reduce((s,x)=>s+x.qty,0);mc+=DAY[a].mach.length;tk+=(DAY[a].trk||[]).filter(x=>x.qty).length});
+  let h='';
+  if(done.length) h+='<div class="card sum"><div class="row1"><span>今日出勤</span><b>'+(own+ext)+'</b><span>人</span></div><div class="d">員工 '+own+' 人'+(ext?'・外派 '+ext+' 人':'')+(mc?'・機械 '+mc+' 台':'')+(tk?'・協力廠商 '+tk+' 家':'')+'</div><div class="ln">'+done.map(a=>line(a,DAY[a])).join('<br>')+'</div></div>';
+  h+='<section class="card"><div class="hint">'+esc(area)+'</div><h2><i>1</i>今天誰有來<small>'+r.people.length+' 人</small></h2><div class="chips">'+
+    CFG.people.map(n=>'<button class="c'+(r.people.includes(n)?' on':'')+'" data-pp="'+esc(n)+'">'+esc(n)+'</button>').join('')+
+    r.people.filter(n=>!CFG.people.includes(n)).map(n=>'<button class="c on" data-pp="'+esc(n)+'">'+esc(n)+'</button>').join('')+
+    '<button class="c add" data-addp>＋ 補充人員</button></div><div class="inrow" id="addpRow" hidden><input id="addpIn" placeholder="新的人名"><button data-addpok>加入</button></div>';
+  if(r.people.length){
+    h+='<div class="lb">每個人的工時（預設全天 8 小時）</div>'+r.people.map(n=>{const v=phrs(r,n);
+      return '<div class="mc" style="padding:10px 12px;margin-bottom:8px"><div class="qrow" style="border:0;padding:0"><span class="nm"><b>'+esc(n)+'</b>　<span class="hint" style="'+(v>8?'color:#c0392b;font-weight:700':'')+'">'+hlabel(v)+'</span></span><div class="step"><button data-pm="'+esc(n)+'" aria-label="少半小時">－</button><b>'+v+'</b><button class="p" data-pl="'+esc(n)+'" aria-label="多半小時">＋</button><span>時</span></div></div>'+
+        '<div class="chips" style="margin-top:6px"><button class="c sm'+(v===8?' on':'')+'" data-ps="'+esc(n)+'" data-v="8">全天</button><button class="c sm'+(v===4?' on':'')+'" data-ps="'+esc(n)+'" data-v="4">半天</button><button class="c sm" data-ps="'+esc(n)+'" data-v="'+(Math.max(v,8)+1)+'">加班 +1h</button><button class="c sm" data-ps="'+esc(n)+'" data-v="'+(Math.max(v,8)+2)+'">加班 +2h</button></div></div>';}).join('');
+  }
+  const vendors=CFG.vendors.concat(r.ext.map(x=>x.name).filter(n=>!CFG.vendors.includes(n)));
+  h+='<div class="lb">外派（外包公司）</div>'+vendors.map(n=>{const x=r.ext.find(e=>e.name===n);const q=x?x.qty:0;
+    return '<div class="qrow"><span class="nm">'+esc(n)+'</span><div class="step"><button data-em="'+esc(n)+'" aria-label="減少">－</button><b>'+q+'</b><button class="p" data-ep="'+esc(n)+'" aria-label="增加">＋</button><span>人</span></div></div>';}).join('')+
+    '<div class="chips" style="margin-top:8px"><button class="c add sm" data-adde>＋ 新增外派公司</button></div><div class="inrow" id="addeRow" hidden><input id="addeIn" placeholder="外包公司名稱"><button data-addeok>加入</button></div></section>';
+  h+='<section class="card"><h2><i>2</i>機台<small>'+r.mach.length+' 台</small></h2>';
+  const mlist=x=>CFG.machines.includes(x.m)?CFG.machines:CFG.machines.concat(x.m);
+  r.mach.forEach((x,i)=>{
+    h+='<div class="mc"><div class="mh"><select data-ms="'+i+'">'+mlist(x).map(m=>'<option value="'+esc(m)+'"'+(m===x.m?' selected':'')+'>'+esc(short(m))+'</option>').join('')+'</select><button class="x" data-mx="'+i+'" aria-label="移除這台">✕</button></div>'+
+      '<div class="lb">誰開（只列今天有來的人，外面的司機可不選）</div><div class="chips">'+(r.people.length?r.people.map(n=>'<button class="c sm'+(x.op===n?' on':'')+'" data-mo="'+i+'" data-n="'+esc(n)+'">'+esc(n)+'</button>').join(''):'<span class="empty">先在上面選今天有來的人</span>')+'</div>'+
+      '<div class="lb">工時</div><div class="chips">'+HRS.map(v=>'<button class="c sm'+(x.hrs===v?' on':'')+'" data-mh="'+i+'" data-v="'+v+'">'+(v===4?'半天':v)+'</button>').join('')+'</div>'+
+      '<div class="qrow" style="border:0;padding-bottom:0"><span class="nm">自己調時數</span><div class="step"><button data-hm="'+i+'" aria-label="少半小時">－</button><b>'+x.hrs+'</b><button class="p" data-hp="'+i+'" aria-label="多半小時">＋</button><span>小時</span></div></div></div>';
+  });
+  h+='<button class="big-add" data-madd>＋ 加一台</button><div class="chips" style="margin-top:8px"><button class="c add sm" data-addm>＋ 新增機型（名單沒有的）</button></div><div class="inrow" id="addmRow" hidden><input id="addmIn" placeholder="新的機型名稱"><button data-addmok>加入</button></div></section>';
+  if(!r.trk)r.trk=[];
+  h+='<section class="card"><h2><i>3</i>協力廠商<small>'+r.trk.length+' 筆</small></h2>';
+  r.trk.forEach((x,i)=>{
+    h+='<div class="mc"><div class="mh" style="align-items:center"><div style="flex:1;font-size:20px"><b>'+esc(x.name)+'</b>　<span class="hint">'+esc(x.kind)+'</span></div><button class="x" data-vx="'+i+'" aria-label="移除">✕</button></div>'+
+      '<div class="qrow" style="border:0;padding-bottom:0"><span class="nm">數量</span><div class="step"><button data-vm="'+i+'" aria-label="減少">－</button><b>'+x.qty+'</b><button class="p" data-vp="'+i+'" aria-label="增加">＋</button></div></div>'+
+      '<div class="chips" style="margin-top:6px">'+VUNITS.map(u=>'<button class="c sm'+(x.unit===u?' on':'')+'" data-vu="'+i+'" data-u="'+u+'">'+u+'</button>').join('')+'</div></div>';
+  });
+  if(vOpen){
+    h+='<div class="mc" style="border-color:var(--y)"><div class="lb" style="margin-top:0">1. 選類別</div><div class="chips">'+KINDS.map(k=>'<button class="c sm'+(vKind===k[0]?' on':'')+'" data-vk="'+k[0]+'">'+k[0]+'</button>').join('')+'</div>'+
+      '<div class="lb">2. 點廠商（點了就加入）</div><div class="chips">'+(CFG.trucks.length?CFG.trucks.map(n=>'<button class="c sm" data-vn="'+esc(n)+'">'+esc(n)+'</button>').join(''):'<span class="empty">還沒有廠商，請在下面輸入</span>')+'</div>'+
+      '<div class="inrow"><input id="vIn" placeholder="新的廠商名稱"><button data-vnew>加入</button></div>'+
+      '<div class="chips" style="margin-top:8px"><button class="c sm" data-vclose>收起來</button></div></div>';
+  } else h+='<button class="big-add" data-vadd>＋ 加協力廠商</button>';
+  h+='</section>';
+  h+='<section class="card"><h2><i>4</i>今天做什麼／備註</h2><textarea id="note" rows="3" placeholder="例：除草、裝車、統包、預付一萬">'+esc(r.note)+'</textarea></section>';
+  $('day').innerHTML=h;
+  try{localStorage.setItem('lk_area',area)}catch(e){}
+}
+function qty(list,n,d){let x=list.find(e=>e.name===n);if(!x){x={name:n,qty:0};list.push(x)}x.qty=Math.max(0,x.qty+d)}
+
+$('day').addEventListener('click',async ev=>{
+  const b=ev.target.closest('button');if(!b)return;const D=b.dataset;
+  if(b.id==='retry'){loadDay();return;}
+  const r=rec();
+  if(D.ps!=null){if(!r.ph)r.ph={};r.ph[D.ps]=+D.v}
+  else if(D.pl!=null){if(!r.ph)r.ph={};r.ph[D.pl]=Math.min(24,phrs(r,D.pl)+0.5)}
+  else if(D.pm!=null){if(!r.ph)r.ph={};r.ph[D.pm]=Math.max(0.5,phrs(r,D.pm)-0.5)}
+  else if(D.pp!=null){const n=D.pp;if(r.people.includes(n)){r.people=r.people.filter(x=>x!==n);r.mach.forEach(m=>{if(m.op===n)m.op=''})}else r.people.push(n);}
+  else if('addp' in D){$('addpRow').hidden=false;$('addpIn').focus();return;}
+  else if('addpok' in D){const v=await addItem('人員',$('addpIn').value);if(!v)return;if(!r.people.includes(v))r.people.push(v);}
+  else if(D.ep!=null){qty(r.ext,D.ep,1)}else if(D.em!=null){qty(r.ext,D.em,-1)}
+  else if('adde' in D){$('addeRow').hidden=false;$('addeIn').focus();return;}
+  else if('addeok' in D){const v=await addItem('人力公司',$('addeIn').value);if(!v)return;qty(r.ext,v,1);}
+  else if('madd' in D){if(!CFG.machines.length){toast('名單沒有機型，請按「＋ 新機型」');return;}r.mach.push({m:CFG.machines[0],op:r.people.find(n=>!r.mach.some(m=>m.op===n))||'',hrs:8});}
+  else if('addm' in D){$('addmRow').hidden=false;$('addmIn').focus();return;}
+  else if('addmok' in D){const v=await addItem('機械',$('addmIn').value.toUpperCase());if(!v)return;r.mach.push({m:v,op:'',hrs:8});}
+  else if(D.mx!=null){r.mach.splice(+D.mx,1)}
+  else if(D.mo!=null){const m=r.mach[+D.mo];m.op=m.op===D.n?'':D.n}
+  else if(D.mh!=null){r.mach[+D.mh].hrs=+D.v}
+  else if('vadd' in D){vOpen=true;const y=scrollY;render();scrollTo(0,y);return;}
+  else if('vclose' in D){vOpen=false;const y=scrollY;render();scrollTo(0,y);return;}
+  else if(D.vk!=null){vKind=D.vk;const y=scrollY;render();scrollTo(0,y);return;}
+  else if(D.vn!=null||'vnew' in D){let n=D.vn;if(n==null){n=await addItem('土車',$('vIn').value);if(!n)return;}
+    if(!r.trk)r.trk=[];const k=KINDS.find(x=>x[0]===vKind)||KINDS[0];r.trk.push({name:n,kind:k[0],qty:1,unit:k[1]});vOpen=false;}
+  else if(D.vx!=null){r.trk.splice(+D.vx,1)}
+  else if(D.vp!=null){r.trk[+D.vp].qty++}else if(D.vm!=null){const x=r.trk[+D.vm];x.qty=Math.max(1,x.qty-1)}
+  else if(D.vu!=null){r.trk[+D.vu].unit=D.u}
+  else if(D.hp!=null){const m=r.mach[+D.hp];m.hrs=Math.min(24,m.hrs+0.5)}
+  else if(D.hm!=null){const m=r.mach[+D.hm];m.hrs=Math.max(0.5,m.hrs-0.5)}
+  else if(D.tk!=null){const t=D.tk;r.tasks=r.tasks.includes(t)?r.tasks.filter(x=>x!==t):r.tasks.concat(t)}
+  else return;
+  markDirty();const y=scrollY;render();scrollTo(0,y);
+});
+$('day').addEventListener('change',ev=>{const s=ev.target;if(s.dataset.ms!=null){rec().mach[+s.dataset.ms].m=s.value;markDirty();render();}});
+$('day').addEventListener('input',ev=>{if(ev.target.id==='note'){rec().note=ev.target.value;markDirty();}});
+$('areas').addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b)return;
+  if(b.dataset.ar){area=b.dataset.ar;render();scrollTo(0,0);}
+  else if('newarea' in b.dataset){if($('naIn'))return;const row=document.createElement('div');row.className='inrow';row.innerHTML='<input id="naIn" placeholder="新工區名稱"><button id="naOk">加入</button>';
+    $('day').prepend(row);$('naIn').focus();$('naOk').onclick=async()=>{const v=await addItem('工區',$('naIn').value);if(v){area=v;render();}};}
+});
+let leaveArmed=0;
+function go(d){
+  if(isDirty()&&Date.now()-leaveArmed>4000){leaveArmed=Date.now();toast('還沒儲存！再按一次會放棄修改');return;}
+  cur.setDate(cur.getDate()+d);loadDay();
+}
+$('prev').onclick=()=>go(-1);$('next').onclick=()=>go(1);
+$('saveBtn').onclick=saveAll;
+
+/* ---------- 各點統計（每個工區一張） ---------- */
+const fmt=n=>n==null?'':Number(n).toLocaleString('zh-TW');
+async function loadMon(){
+  $('mTxt').textContent=mon.getFullYear()+' 年 '+(mon.getMonth()+1)+' 月';
+  const y=mon.getFullYear(), mo=mon.getMonth(), today=new Date();
+  const last=(y===today.getFullYear()&&mo===today.getMonth())?today.getDate():new Date(y,mo+1,0).getDate();
+  const days=[];for(let d=1;d<=last;d++)days.push(y+'-'+pad(mo+1)+'-'+pad(d));
+  let done=0;$('mon').innerHTML='<div class="load">統計中… <span id="mProg">0</span> / '+days.length+' 天</div>';
+  const A={};
+  const add=(o,k,v)=>{o[k]=(o[k]||0)+v};
+  async function one(k){
+    const r=await fetch(GAS_URL+'?action=summary&date='+k+'&uid='+encodeURIComponent(profile.userId)).then(x=>x.json());
+    if(!r.ok)throw new Error(r.error);
+    const g={};(r.log||[]).forEach(b=>{(g[b.area]=g[b.area]||[]).push(...(b.raw||[]))});
+    Object.keys(g).forEach(a=>{
+      const rr=fromItems(g[a],'');if(!filled(rr))return;
+      const S=A[a]||(A[a]={days:0,ppl:{},ext:{},mac:{},ven:{}});S.days++;
+      rr.people.forEach(n=>{const hv=phrs(rr,n);const p=S.ppl[n]||(S.ppl[n]={d:0,h:0,o:0});p.d+=hv/8;p.h+=hv;p.o+=Math.max(0,hv-8);});
+      rr.ext.forEach(x=>{if(x.qty)add(S.ext,x.name,x.qty)});
+      rr.mach.forEach(x=>{const m=S.mac[short(x.m)]||(S.mac[short(x.m)]={d:0,h:0});m.d++;m.h+=x.hrs});
+      (rr.trk||[]).forEach(x=>{if(x.qty){const key=x.name+'（'+x.kind+'）';const v=S.ven[key]||(S.ven[key]={q:0,u:x.unit});v.q+=x.qty;}});
+    });
+    done++;const p=$('mProg');if(p)p.textContent=done;
+  }
+  try{
+    for(let i=0;i<days.length;i+=6) await Promise.all(days.slice(i,i+6).map(one));
+    const names=CFG.areas.filter(a=>A[a]).concat(Object.keys(A).filter(a=>!CFG.areas.includes(a)));
+    if(!names.length){$('mon').innerHTML='<div class="load">這個月還沒有紀錄</div>';return;}
+    const sum=o=>Object.values(o).reduce((s,v)=>s+v,0);
+    const rows=(o,f)=>{const e=Object.entries(o);return e.length?e.sort((a,b)=>(b[1].d||b[1].q||b[1])-(a[1].d||a[1].q||a[1])).map(([n,v])=>'<div class="sr"><span>'+esc(n)+'</span><b>'+f(v)+'</b></div>').join(''):'<div class="empty">沒有</div>';};
+    let h='';
+    names.forEach(a=>{const S=A[a];
+      const mh=Object.values(S.mac).reduce((s,v)=>s+v.h,0);
+      h+='<section class="card"><h2>'+esc(a)+'<small>開工 '+S.days+' 天</small></h2>'+
+        '<div class="kp" style="margin-bottom:8px"><div><b>'+Object.values(S.ppl).reduce((s,v)=>s+v.d,0)+'</b><span>員工人天</span></div><div><b>'+sum(S.ext)+'</b><span>外派人次</span></div><div><b>'+mh+'</b><span>機台時數</span></div></div>'+
+        '<details><summary>員工（每人天數・時數・加班）</summary>'+rows(S.ppl,v=>(+v.d.toFixed(2))+' 天・'+v.h+' 小時'+(v.o?'・加班 '+v.o+'h':''))+'</details>'+
+        '<details><summary>外派</summary>'+rows(S.ext,v=>v+' 人次')+'</details>'+
+        '<details><summary>機台</summary>'+rows(S.mac,v=>v.d+' 天・'+v.h+' 小時')+'</details>'+
+        '<details><summary>協力廠商</summary>'+rows(S.ven,v=>v.q+' '+esc(v.u||''))+'</details></section>';
+    });
+    $('mon').innerHTML=h;
+  }catch(e){$('mon').innerHTML='<div class="load">讀不到：'+esc(e.message)+'</div>';}
+}
+$('mPrev').onclick=()=>{mon.setMonth(mon.getMonth()-1);loadMon()};$('mNext').onclick=()=>{mon.setMonth(mon.getMonth()+1);loadMon()};
+function tab(v){
+  if(v!=='day'&&isDirty()&&Date.now()-leaveArmed>4000){leaveArmed=Date.now();toast('還沒儲存！再按一次會先離開這頁');return;}
+  $('tDay').classList.toggle('on',v==='day');$('tMon').classList.toggle('on',v==='mon');$('tSet').classList.toggle('on',v==='set');
+  $('day').hidden=v!=='day';$('mon').hidden=v!=='mon';$('set').hidden=v!=='set';$('dayHead').hidden=v!=='day';$('monHead').hidden=v!=='mon';$('bar').hidden=v!=='day';
+  if(v==='mon'){mon=new Date(cur);loadMon();}else if(v==='set')loadSet();else if(loadedKey!==key(cur))loadDay();else render();scrollTo(0,0);
+}
+$('tDay').onclick=()=>tab('day');$('tMon').onclick=()=>tab('mon');$('tSet').onclick=()=>tab('set');
+
+/* ---------- 設定：名單管理 ---------- */
+const SETS=[['人員','人員','新的人名'],['機械','機台','新的機型，例：PC200'],['人力公司','外派公司','外包公司名稱'],['土車','協力廠商','廠商名稱'],['工區','工區','新的工區名稱']];
+const MAPK={'人員':'people','人力公司':'vendors','機械':'machines','工區':'areas','土車':'trucks'};
+let LIST=[];
+async function loadSet(){
+  $('set').innerHTML='<div class="load">讀取名單…</div>';
+  try{const r=await fetch(GAS_URL+'?action=listAll&uid='+encodeURIComponent(profile.userId)).then(x=>x.json());if(!r.ok||!Array.isArray(r.items))throw new Error(r.error||'後端還沒更新');LIST=r.items;renderSet();}
+  catch(e){$('set').innerHTML='<div class="card"><h2>名單設定</h2><p style="margin:0 0 12px">人員、機台、外派公司、協力廠商、工區和單價，都在 Google 試算表的「名單設定」分頁修改。手機請先安裝「Google 試算表」App。</p>'+
+    '<a class="copy" style="display:grid;place-items:center;text-decoration:none" href="https://docs.google.com/spreadsheets/d/1cvWoLeJ0myTUa5DGRcUgtMbRFpf254by7fVed3eiuSw/edit#gid=1298377759" target="_blank" rel="noopener">打開名單設定</a>'+
+    '<div class="hint">新增：最下面加一列，填類型（人員／機械／人力公司／土車＝協力廠商／工區）和名稱，勾「使用中」。<br>停用：把「使用中」的勾取消，舊紀錄不會不見。<br>改完回到這裡，App 關掉再開就會更新。</div></div>';}
+}
+function renderSet(){
+  let h='<div class="card"><div class="hint">改完會馬上存進試算表「名單設定」，所有管理的人的手機和電腦都會更新。停用不會刪掉舊紀錄。</div></div>';
+  SETS.forEach(([t,label,ph])=>{
+    const items=LIST.filter(x=>x.type===t);
+    h+='<section class="card"><h2>'+label+'<small>使用中 '+items.filter(x=>x.active).length+'</small></h2>'+
+      items.map(x=>'<div class="qrow"><span class="nm" style="'+(x.active?'':'color:var(--mut);text-decoration:line-through')+'">'+esc(short(x.name))+'</span><button class="c sm'+(x.active?' on':'')+'" data-st="'+esc(t)+'" data-sn="'+esc(x.name)+'" data-sa="'+(x.active?0:1)+'">'+(x.active?'使用中':'已停用')+'</button></div>').join('')+
+      '<div class="inrow"><input data-in="'+esc(t)+'" placeholder="'+esc(ph)+'"><button data-add="'+esc(t)+'">新增</button></div></section>';
+  });
+  $('set').innerHTML=h;
+}
+async function setItem(type,name,active){
+  const r=await fetch(GAS_URL,{method:'POST',body:JSON.stringify({action:'setItem',uid:profile.userId,type,name,active})}).then(x=>x.json());
+  if(!r.ok)throw new Error(r.error);
+  const x=LIST.find(i=>i.type===type&&i.name===name);if(x)x.active=active;else LIST.push({type,name,active});
+  const arr=CFG[MAPK[type]];if(active){if(!arr.includes(name))arr.push(name);}else{const i=arr.indexOf(name);if(i>=0)arr.splice(i,1);}
+}
+$('set').addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b)return;
+  try{
+    if(b.dataset.st){b.disabled=true;await setItem(b.dataset.st,b.dataset.sn,b.dataset.sa==='1');toast(b.dataset.sa==='1'?'已恢復使用':'已停用');renderSet();}
+    else if(b.dataset.add){const t=b.dataset.add,inp=$('set').querySelector('[data-in="'+t+'"]');let v=(inp.value||'').trim();if(t==='機械')v=v.toUpperCase();if(!v){toast('請先輸入名稱');return;}
+      b.disabled=true;await setItem(t,v,true);toast('已新增：'+v);renderSet();}
+  }catch(e){toast('失敗：'+e.message);b.disabled=false;}
+});
+
+/* ---------- 開始 ---------- */
+async function start(){
+  try{
+    const [c,role]=await Promise.all([
+      fetch(GAS_URL+'?action=config').then(x=>x.json()),
+      fetch(GAS_URL+'?action=role&uid='+encodeURIComponent(profile.userId)+'&name='+encodeURIComponent(profile.displayName)).then(x=>x.json())]);
+    CFG={areas:c.config.areas,people:c.config.people,vendors:c.config.vendors.map(v=>v.name),machines:c.config.machines.map(m=>m.name),trucks:(c.config.trucks||[]).map(t=>t.name)};
+    try{const x=JSON.parse(localStorage.getItem('lk_extra')||'{}');Object.keys(x).forEach(t=>(x[t]||[]).forEach(n=>{const k=MAPK[t];if(k&&!CFG[k].includes(n))CFG[k].push(n)}));}catch(e){}
+
+    if(!role.boss){$('dayHead').hidden=true;$('bar').hidden=true;$('tMon').hidden=true;$('tSet').hidden=true;
+      $('day').innerHTML='<div class="load">'+esc(profile.displayName)+' 你好<br><br>這個紀錄目前只開放給管理的人使用。<br>需要權限請跟公司說。</div>';return;}
+    loadDay();
+  }catch(e){$('day').innerHTML='<div class="load">連不上：'+esc(e.message)+'</div>';}
+}
+liff.init({liffId:LIFF_ID}).then(async()=>{
+  if(!liff.isLoggedIn()){liff.login();return;}
+  try{profile=await liff.getProfile();$('who').textContent='嶺口工程｜'+profile.displayName;}catch(e){}
+  start();
+}).catch(e=>{$('day').innerHTML='<div class="load">LINE 初始化失敗：'+esc(e.message)+'</div>';});
+}
+</script>
+</body>
+</html>
