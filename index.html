@@ -129,7 +129,8 @@ function fromItems(items,note){
   return r;
 }
 const phrs=(r,n)=>{if(!r.ph)r.ph={};return r.ph[n]!=null?r.ph[n]:8;};
-const hlabel=h=>h===8?'全天':h===4?'半天':h<8?h+'h':'加班'+(h-8)+'h';
+const hlabel=h=>h===8?'全天':h===4?'半天':h<8?'只做 '+h+' 小時':'全天＋加班 '+(h-8)+' 小時';
+const hshort=h=>h===4?'半天':h<8?h+'小時':'加班'+(h-8)+'小時';
 function toItems(r){
   const it=[];
   r.people.forEach(n=>{it.push({cat:'人員',item:n,qty:1,unit:'人',hrs:phrs(r,n)});});
@@ -182,7 +183,7 @@ async function addItem(type,name){
 /* ---------- 畫面 ---------- */
 function line(a,r){
   const p=[];
-  r.people.forEach(n=>{const hv=phrs(r,n);const m=r.mach.filter(x=>x.op===n).map(x=>short(x.m)+(x.hrs!==8?' '+(x.hrs===4?'半天':x.hrs+'h'):''));p.push(n+(hv!==8?'('+(hv===4?'半天':hv+'h')+')':'')+(m.length?' '+m.join('/'):''));});
+  r.people.forEach(n=>{const hv=phrs(r,n);const m=r.mach.filter(x=>x.op===n).map(x=>short(x.m)+(x.hrs!==8?' '+(x.hrs===4?'半天':x.hrs+'h'):''));p.push(n+(hv!==8?'('+hshort(hv)+')':'')+(m.length?' '+m.join('/'):''));});
   r.mach.filter(x=>!x.op).forEach(x=>p.push(short(x.m)));
   r.ext.filter(x=>x.qty).forEach(x=>p.push(x.name+x.qty+'位'));
   (r.trk||[]).filter(x=>x.qty).forEach(x=>p.push(x.name+' '+x.kind+x.qty+(x.unit||'')));
@@ -209,8 +210,11 @@ function render(){
     h+='<div class="lb">工時：'+(odd.length?'其他人都是全天':'全部都是全天，不用填')+'</div>';
     if(!hOpen)h+='<div class="chips" style="margin-bottom:8px"><button class="c add sm" data-hopen>＋ 有人半天／加班／其他時數</button></div>';
     h+=show.map(n=>{const v=phrs(r,n);
-      return '<div class="mc" style="padding:10px 12px;margin-bottom:8px"><div class="qrow" style="border:0;padding:0"><span class="nm"><b>'+esc(n)+'</b>　<span class="hint" style="'+(v>8?'color:#c0392b;font-weight:700':'')+'">'+hlabel(v)+'</span></span><div class="step"><button data-pm="'+esc(n)+'" aria-label="少半小時">－</button><b>'+v+'</b><button class="p" data-pl="'+esc(n)+'" aria-label="多半小時">＋</button><span>時</span></div></div>'+
-        '<div class="chips" style="margin-top:6px"><button class="c sm'+(v===8?' on':'')+'" data-ps="'+esc(n)+'" data-v="8">全天</button><button class="c sm'+(v===4?' on':'')+'" data-ps="'+esc(n)+'" data-v="4">半天</button><button class="c sm" data-ps="'+esc(n)+'" data-v="'+(Math.max(v,8)+1)+'">加班 +1h</button><button class="c sm" data-ps="'+esc(n)+'" data-v="'+(Math.max(v,8)+2)+'">加班 +2h</button></div></div>';}).join('');
+      const full=v>=8, ot=full?v-8:0;
+      return '<div class="mc" style="padding:12px;margin-bottom:8px"><div style="font-size:20px"><b>'+esc(n)+'</b>　<span style="font-weight:700;color:'+(v>8?'#c0392b':v<8?'#8a6400':'var(--ink)')+'">'+hlabel(v)+'</span></div>'+
+        '<div class="lb" style="margin-top:8px">上班</div><div class="chips"><button class="c sm'+(full?' on':'')+'" data-ps="'+esc(n)+'" data-v="'+(8+ot)+'">全天</button><button class="c sm'+(v===4?' on':'')+'" data-ps="'+esc(n)+'" data-v="4">半天</button><button class="c sm'+(!full&&v!==4?' on':'')+'" data-ps="'+esc(n)+'" data-v="'+(full||v===4?6:v)+'">其他時數</button></div>'+
+        (full?'<div class="qrow" style="border:0;padding:10px 0 0"><span class="nm">加班</span><div class="step"><button data-om="'+esc(n)+'" aria-label="加班少半小時">－</button><b>'+ot+'</b><button class="p" data-op="'+esc(n)+'" aria-label="加班多半小時">＋</button><span>時</span></div></div>'
+          :(v!==4?'<div class="qrow" style="border:0;padding:10px 0 0"><span class="nm">做了幾小時</span><div class="step"><button data-pm="'+esc(n)+'" aria-label="少半小時">－</button><b>'+v+'</b><button class="p" data-pl="'+esc(n)+'" aria-label="多半小時">＋</button><span>時</span></div></div>':''))+'</div>';}).join('');
     if(hOpen)h+='<div class="chips" style="margin-bottom:8px"><button class="c sm" data-hclose>收起來</button></div>';
   }
   const vendors=CFG.vendors.concat(r.ext.map(x=>x.name).filter(n=>!CFG.vendors.includes(n)));
@@ -253,7 +257,9 @@ $('day').addEventListener('click',async ev=>{
   if('hopen' in D){hOpen=true;const y=scrollY;render();scrollTo(0,y);return;}
   else if('hclose' in D){hOpen=false;const y=scrollY;render();scrollTo(0,y);return;}
   else if(D.ps!=null){if(!r.ph)r.ph={};r.ph[D.ps]=+D.v}
-  else if(D.pl!=null){if(!r.ph)r.ph={};r.ph[D.pl]=Math.min(24,phrs(r,D.pl)+0.5)}
+  else if(D.op!=null){if(!r.ph)r.ph={};r.ph[D.op]=Math.min(24,Math.max(8,phrs(r,D.op))+0.5)}
+  else if(D.om!=null){if(!r.ph)r.ph={};r.ph[D.om]=Math.max(8,phrs(r,D.om)-0.5)}
+  else if(D.pl!=null){if(!r.ph)r.ph={};r.ph[D.pl]=Math.min(7.5,phrs(r,D.pl)+0.5)}
   else if(D.pm!=null){if(!r.ph)r.ph={};r.ph[D.pm]=Math.max(0.5,phrs(r,D.pm)-0.5)}
   else if(D.pp!=null){const n=D.pp;if(r.people.includes(n)){r.people=r.people.filter(x=>x!==n);r.mach.forEach(m=>{if(m.op===n)m.op=''})}else r.people.push(n);}
   else if('addp' in D){$('addpRow').hidden=false;$('addpIn').focus();return;}
