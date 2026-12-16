@@ -87,7 +87,7 @@ details input{width:100%;height:50px;border-radius:12px;border:1.5px solid var(-
     <div class="date"><button class="nav" id="prev" aria-label="前一天">‹</button><div><b id="dTxt"></b><small id="wTxt"></small></div><button class="nav" id="next" aria-label="後一天">›</button></div>
     <div class="areas" id="areas"></div>
   </div>
-  <div id="monHead" hidden><div class="date"><button class="nav" id="mPrev" aria-label="上個月">‹</button><div><b id="mTxt"></b></div><button class="nav" id="mNext" aria-label="下個月">›</button></div></div>
+  <div id="monHead" hidden><div class="date"><button class="nav" id="mPrev" aria-label="上個月">‹</button><div><b id="mTxt"></b></div><button class="nav" id="mNext" aria-label="下個月">›</button></div><div class="areas" id="monAreas"></div></div>
 </div>
 <main id="day"><div class="load">載入中…</div></main>
 <main id="mon" hidden></main>
@@ -298,8 +298,25 @@ $('saveBtn').onclick=saveAll;
 
 /* ---------- 各點統計（每個工區一張） ---------- */
 const fmt=n=>n==null?'':Number(n).toLocaleString('zh-TW');
+let MA={},MN=[],MR=null,MS=null,monArea='全部';
+function areaCard(a,open){const S=MA[a],rows=MR,sum=MS;
+  if(!S)return '<section class="card"><h2>'+esc(a)+'<small>開工 0 天</small></h2><div class="empty">這個月還沒有紀錄</div></section>';
+  const mh=Object.values(S.mac).reduce((s,v)=>s+v.h,0), o=open?' open':'';
+  return '<section class="card"><h2>'+esc(a)+'<small>開工 '+S.days+' 天</small></h2>'+
+    '<div class="kp" style="margin-bottom:8px"><div><b>'+(+Object.values(S.ppl).reduce((s,v)=>s+v.d,0).toFixed(2))+'</b><span>員工人天</span></div><div><b>'+sum(S.ext)+'</b><span>外派人次</span></div><div><b>'+mh+'</b><span>機台時數</span></div></div>'+
+    '<details'+o+'><summary>員工（每人天數・時數・加班）</summary>'+rows(S.ppl,v=>(+v.d.toFixed(2))+' 天・'+v.h+' 小時'+(v.o?'・加班 '+v.o+'h':''))+'</details>'+
+    '<details'+o+'><summary>外派</summary>'+rows(S.ext,v=>v+' 人次')+'</details>'+
+    '<details'+o+'><summary>機台</summary>'+rows(S.mac,v=>v.d+' 天・'+v.h+' 小時')+'</details>'+
+    '<details'+o+'><summary>協力廠商</summary>'+rows(S.ven,v=>v.q+' '+esc(v.u||''))+'</details></section>';}
+function renderMonArea(){
+  if(monArea!=='全部'&&!MN.includes(monArea))monArea='全部';
+  $('monAreas').innerHTML=['全部'].concat(MN).map(a=>'<button data-ma="'+esc(a)+'" class="'+(a===monArea?'on ':'')+(MA[a]?'has':'')+'">'+esc(a)+'</button>').join('');
+  $('mon').innerHTML=monArea==='全部'?MN.map(a=>areaCard(a,false)).join(''):areaCard(monArea,true);
+}
+$('monAreas').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b||!MR)return;monArea=b.dataset.ma;renderMonArea();scrollTo(0,0);});
 async function loadMon(){
   $('mTxt').textContent=mon.getFullYear()+' 年 '+(mon.getMonth()+1)+' 月';
+  $('monAreas').innerHTML='';MR=null;
   const y=mon.getFullYear(), mo=mon.getMonth(), today=new Date();
   const last=(y===today.getFullYear()&&mo===today.getMonth())?today.getDate():new Date(y,mo+1,0).getDate();
   const days=[];for(let d=1;d<=last;d++)days.push(y+'-'+pad(mo+1)+'-'+pad(d));
@@ -325,18 +342,7 @@ async function loadMon(){
     const names=CFG.areas.concat(Object.keys(A).filter(a=>!CFG.areas.includes(a)));
     const sum=o=>Object.values(o).reduce((s,v)=>s+v,0);
     const rows=(o,f)=>{const e=Object.entries(o);return e.length?e.sort((a,b)=>(b[1].d||b[1].q||b[1])-(a[1].d||a[1].q||a[1])).map(([n,v])=>'<div class="sr"><span>'+esc(n)+'</span><b>'+f(v)+'</b></div>').join(''):'<div class="empty">沒有</div>';};
-    let h='';
-    names.forEach(a=>{const S=A[a];
-      if(!S){h+='<section class="card"><h2>'+esc(a)+'<small>開工 0 天</small></h2><div class="empty">這個月還沒有紀錄</div></section>';return;}
-      const mh=Object.values(S.mac).reduce((s,v)=>s+v.h,0);
-      h+='<section class="card"><h2>'+esc(a)+'<small>開工 '+S.days+' 天</small></h2>'+
-        '<div class="kp" style="margin-bottom:8px"><div><b>'+Object.values(S.ppl).reduce((s,v)=>s+v.d,0)+'</b><span>員工人天</span></div><div><b>'+sum(S.ext)+'</b><span>外派人次</span></div><div><b>'+mh+'</b><span>機台時數</span></div></div>'+
-        '<details><summary>員工（每人天數・時數・加班）</summary>'+rows(S.ppl,v=>(+v.d.toFixed(2))+' 天・'+v.h+' 小時'+(v.o?'・加班 '+v.o+'h':''))+'</details>'+
-        '<details><summary>外派</summary>'+rows(S.ext,v=>v+' 人次')+'</details>'+
-        '<details><summary>機台</summary>'+rows(S.mac,v=>v.d+' 天・'+v.h+' 小時')+'</details>'+
-        '<details><summary>協力廠商</summary>'+rows(S.ven,v=>v.q+' '+esc(v.u||''))+'</details></section>';
-    });
-    $('mon').innerHTML=h;
+    MA=A;MN=names;MR=rows;MS=sum;renderMonArea();
   }catch(e){$('mon').innerHTML='<div class="load">讀不到：'+esc(e.message)+'</div>';}
 }
 $('mPrev').onclick=()=>{mon.setMonth(mon.getMonth()-1);loadMon()};$('mNext').onclick=()=>{mon.setMonth(mon.getMonth()+1);loadMon()};
