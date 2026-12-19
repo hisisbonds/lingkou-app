@@ -129,7 +129,7 @@ function fromItems(items,note){
   return r;
 }
 const phrs=(r,n)=>{if(!r.ph)r.ph={};return r.ph[n]!=null?r.ph[n]:8;};
-const hlabel=h=>h===8?'全天':h===4?'半天':h<8?'只做 '+h+' 小時':'全天＋加班 '+(h-8)+' 小時';
+const hlabel=h=>h===8?'一天':h===4?'半天':h<8?h+' 小時':'一天＋加班 '+(h-8)+' 小時';
 const hshort=h=>h===4?'半天':h<8?h+'小時':'加班'+(h-8)+'小時';
 function toItems(r){
   const it=[];
@@ -207,14 +207,13 @@ function render(){
   if(r.people.length){
     const odd=r.people.filter(n=>phrs(r,n)!==8);
     const show=hOpen?r.people:odd;
-    h+='<div class="lb">工時：'+(odd.length?'其他人都是全天':'全部都是全天，不用填')+'</div>';
-    if(!hOpen)h+='<div class="chips" style="margin-bottom:8px"><button class="c add sm" data-hopen>＋ 有人半天／加班／其他時數</button></div>';
+    h+='<div class="lb">工時：'+(odd.length?'其他人都是一天':'全部都是一天，不用填')+'</div>';
+    if(!hOpen)h+='<div class="chips" style="margin-bottom:8px"><button class="c add sm" data-hopen>＋ 有人半天或加班</button></div>';
     h+=show.map(n=>{const v=phrs(r,n);
       const full=v>=8, ot=full?v-8:0;
       return '<div class="mc" style="padding:12px;margin-bottom:8px"><div style="font-size:20px"><b>'+esc(n)+'</b>　<span style="font-weight:700;color:'+(v>8?'#c0392b':v<8?'#8a6400':'var(--ink)')+'">'+hlabel(v)+'</span></div>'+
-        '<div class="lb" style="margin-top:8px">上班</div><div class="chips"><button class="c sm'+(full?' on':'')+'" data-ps="'+esc(n)+'" data-v="'+(8+ot)+'">全天</button><button class="c sm'+(v===4?' on':'')+'" data-ps="'+esc(n)+'" data-v="4">半天</button><button class="c sm'+(!full&&v!==4?' on':'')+'" data-ps="'+esc(n)+'" data-v="'+(full||v===4?6:v)+'">其他時數</button></div>'+
-        (full?'<div class="qrow" style="border:0;padding:10px 0 0"><span class="nm">加班</span><div class="step"><button data-om="'+esc(n)+'" aria-label="加班少半小時">－</button><b>'+ot+'</b><button class="p" data-op="'+esc(n)+'" aria-label="加班多半小時">＋</button><span>時</span></div></div>'
-          :(v!==4?'<div class="qrow" style="border:0;padding:10px 0 0"><span class="nm">做了幾小時</span><div class="step"><button data-pm="'+esc(n)+'" aria-label="少半小時">－</button><b>'+v+'</b><button class="p" data-pl="'+esc(n)+'" aria-label="多半小時">＋</button><span>時</span></div></div>':''))+'</div>';}).join('');
+        '<div class="chips" style="margin-top:8px"><button class="c sm'+(full?' on':'')+'" data-ps="'+esc(n)+'" data-v="'+(8+ot)+'">一天</button><button class="c sm'+(v===4?' on':'')+'" data-ps="'+esc(n)+'" data-v="4">半天</button></div>'+
+        (full?'<div class="qrow" style="border:0;padding:10px 0 0"><span class="nm">加班時數</span><div class="step"><button data-om="'+esc(n)+'" aria-label="加班少半小時">－</button><b>'+ot+'</b><button class="p" data-op="'+esc(n)+'" aria-label="加班多半小時">＋</button><span>時</span></div></div>':'')+'</div>';}).join('');
     if(hOpen)h+='<div class="chips" style="margin-bottom:8px"><button class="c sm" data-hclose>收起來</button></div>';
   }
   const vendors=CFG.vendors.concat(r.ext.map(x=>x.name).filter(n=>!CFG.vendors.includes(n)));
@@ -310,7 +309,7 @@ function areaCard(a,open){const S=MA[a],rows=MR,sum=MS;
   const mh=Object.values(S.mac).reduce((s,v)=>s+v.h,0), o=open?' open':'';
   return '<section class="card"><h2>'+esc(a)+'<small>開工 '+S.days+' 天</small></h2>'+
     '<div class="kp" style="margin-bottom:8px"><div><b>'+(+Object.values(S.ppl).reduce((s,v)=>s+v.d,0).toFixed(2))+'</b><span>員工人天</span></div><div><b>'+sum(S.ext)+'</b><span>外派人次</span></div><div><b>'+mh+'</b><span>機台時數</span></div></div>'+
-    '<details'+o+'><summary>員工（全天／半天／加班）</summary>'+rows(S.ppl,v=>{const parts=[];if(v.f)parts.push('全天 '+v.f+' 天');if(v.hf)parts.push('半天 '+v.hf+' 次');if(v.pt)parts.push('其他 '+v.pt+' 次（共 '+v.ph+' 小時）');if(v.o)parts.push('<span style="color:#c0392b">加班 '+v.o+' 小時</span>');return parts.join('・')+'<br><span class="hint">合計 '+(+v.d.toFixed(2))+' 天</span>';})+'</details>'+
+    '<details'+o+'><summary>員工（一天／半天／加班）</summary>'+rows(S.ppl,v=>{const parts=[];if(v.f)parts.push('一天 '+v.f+' 次');if(v.hf)parts.push('半天 '+v.hf+' 次');if(v.pt)parts.push('其他 '+v.pt+' 次（共 '+v.ph+' 小時）');if(v.o)parts.push('<span style="color:#c0392b">加班 '+v.o+' 小時</span>');return parts.join('・')+'<br><span class="hint">合計 '+(+v.d.toFixed(2))+' 天</span>';})+'</details>'+
     '<details'+o+'><summary>外派</summary>'+rows(S.ext,v=>v+' 人次')+'</details>'+
     '<details'+o+'><summary>機台</summary>'+rows(S.mac,v=>v.d+' 天・'+v.h+' 小時')+'</details>'+
     '<details'+o+'><summary>協力廠商</summary>'+rows(S.ven,v=>v.q+' '+esc(v.u||''))+'</details></section>';}
